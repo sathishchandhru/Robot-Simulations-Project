@@ -1,0 +1,116 @@
+MOVE_ROBOT.PY - WHAT IT DOES (in simple words)
+==============================================
+
+In one sentence
+---------------
+move_robot.py lets you control the Franka robot arm in Isaac Sim by typing
+commands in the terminal. You tell it where to go, and when to grab or let go
+of a cube.
+
+
+How to run it
+-------------
+Use Isaac Sim's own Python (not python3, and not the VS Code Run button):
+
+    ~/isaacsim/python.sh ~/isaacsim_projects/pick_place_goal_1/move_robot.py
+
+Type your commands in the terminal, not in the Isaac Sim window. The
+simulation keeps running while you type; the robot just holds still.
+
+
+The two files
+-------------
+    isaacsim_projects/
+      franka_function_file/function_file.py   the robot's abilities:
+                                              move, grasp, release, go home
+      pick_place_goal_1/move_robot.py         this program: the places
+                                              and the terminal menu
+
+move_robot.py does not contain the robot code itself. It imports it from
+function_file.py, so other programs can reuse the same robot code.
+
+
+What you see when it starts
+---------------------------
+- The Franka robot arm in its start pose ("home").
+- A blue cube (5 cm) lying on place A1.
+- Three thin green pads on the ground that mark places A1, A2 and A3.
+- A menu in the terminal asking for your command.
+
+
+The places (written into the file)
+----------------------------------
+Positions are in metres, measured from the robot's base.
+  x = distance in front of the robot
+  y = distance to the robot's left (minus = to its right)
+
+  Name          Position (x, y)    What it is
+  ----------    ---------------    --------------------------------------------
+  A1            (0.40,  0.20)      on the ground, front-left. The cube starts here.
+  A2            (0.40, -0.20)      on the ground, front-right
+  A3            (0.55,  0.00)      on the ground, straight ahead
+  common_stby   (0.35,  0.00)      a waiting point 40 cm up in the air,
+                                   gripper pointing down
+  home          -                  the robot's start pose
+
+To add or move a place, change the PLACES list near the top of move_robot.py.
+
+
+The commands
+------------
+The terminal asks two questions each time:
+
+    Command?     move / action / quit
+      move    -> Where to?   A1 / A2 / A3 / common_stby / home
+      action  -> Which?      grasp / release
+      quit    -> closes the program
+
+Capital or small letters both work. If you type a wrong word, it asks again.
+
+
+What the robot does for each command
+------------------------------------
+move A1 / A2 / A3
+    1. If the gripper is down low, it first goes straight up by 20 cm.
+    2. It travels to a point 20 cm above the place.
+    3. It lowers the gripper to cube height.
+    4. It waits until the arm has stopped moving (up to 2 seconds).
+
+move common_stby
+    Goes up first if it is down low, then moves to the waiting point.
+
+move home
+    Goes up first if it is down low, then slowly turns every joint back to
+    its start angle.
+
+action grasp
+    Closes the fingers. If they stop on the cube, the robot now holds it.
+    If they close all the way, it says "nothing in the gripper".
+
+action release
+    Opens the fingers. If the cube was put down on a place, it tells you how
+    far the cube landed from the centre of that place. If you release in the
+    air, the cube drops and it tells you where the cube ended up.
+
+The fingers only open or close when you say so. Moving never changes them.
+
+
+Safety checks
+-------------
+- It will not go down onto a place that already has a cube while it is
+  holding another one.
+- It will not go down onto a cube with closed fingers. Release first.
+- If the cube falls out while lifting, it says "slipped out of the gripper".
+- If a move or the fingers fail, it prints "FAILED: ..." and you can type the
+  next command. The program keeps running.
+
+
+Example: move the cube from A1 to A2, then go home
+-------------------------------------------------
+    move   -> A1         go down to the cube
+    action -> grasp      pick it up
+    move   -> A2         carry it over and lower it
+    action -> release    put it down
+    move   -> home       back to the start pose
+    quit
+
